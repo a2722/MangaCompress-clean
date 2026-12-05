@@ -2,6 +2,17 @@
 
 本项目从 0.1.0 开始记录。每次改动都会写在这里；较大更新同时更新 README.md。
 
+## 0.2.3 — 2026-12-06
+
+### Fixed
+- **CLI 不传 `--out` 时也会执行原名换名**。之前换名只在 GUI 层，agent 调用 `run_cli.py` 仍会得到 `_compressed` 输出；现在换名逻辑在 engine，GUI/CLI 共用。
+- 停止/续传时上一轮的 `_ads_report.csv` 不再被当成普通文件复制进输出目录。
+
+### Changed
+- CLI 默认：不传 `--out`，或 `--out` 正好等于默认的 `<src>_compressed` → 成功后 `Book`（压缩版）+ `Book_original`（原版）；其他自定义 `--out` → 输出到指定目录且不自动改名。
+- 新增 `--adopt-original-name` / `--no-adopt-original-name`，可强制开启/关闭换名。
+- 换名与广告隔离目录改名的共用逻辑移到 `mangacompress/naming.py`。
+
 ## 0.2.2 — 2026-12-06
 
 ### Changed

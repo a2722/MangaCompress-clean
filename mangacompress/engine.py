@@ -9,6 +9,7 @@ from . import config
 from .ads import build_report
 from .hashing import load_samples, sample_triples
 from .imageworker import process_one
+from .naming import adopt_original_name
 from .planner import build_plan, copy_other, make_dirs, walk_source
 from .state import load_rel_set, load_state, source_key, state_key
 from .utils import emit_progress, log, stop_requested, wpath
@@ -20,7 +21,15 @@ def _default_out(src):
 
 def run(args):
     src = os.path.abspath(args.src)
-    out = os.path.abspath(args.out) if args.out else _default_out(src)
+    default_out = _default_out(src)
+    out = os.path.abspath(args.out) if args.out else default_out
+    adopt = getattr(args, "adopt_original_name", None)
+    if adopt is None:
+        # CLI default: adopt the original name when no --out was given, or
+        # when --out is exactly the default <src>_compressed. A custom --out
+        # is an explicit destination, so leave it alone.
+        adopt = (not args.out
+                 or os.path.normcase(out) == os.path.normcase(default_out))
     if os.path.normcase(src) == os.path.normcase(out):
         raise SystemExit("output folder must differ from source folder")
     if not os.path.isdir(src):
@@ -139,13 +148,43 @@ def run(args):
             state, out, state_dir, skip_path, args, ads_skip,
             report_dir=report_dir)
 
+    backup = ""
+    adopt_error = ""
+    if (adopt and not stop_requested() and len(todo) > 0
+            and stats["fail"] == 0 and stats["done"] == len(todo)
+            and os.path.normcase(src) != os.path.normcase(out)):
+        try:
+            backup, moved_quarantine = adopt_original_name(src, out)
+            if backup:
+                old_out = out
+                out = src
+                if report:
+                    report_parent = os.path.dirname(os.path.abspath(report))
+                    if os.path.normcase(report_parent) == os.path.normcase(src):
+                        report = os.path.join(backup, os.path.basename(report))
+                log(f"adopted original name: {src} (backup: {backup})")
+                if moved_quarantine:
+                    log(f"ads quarantine renamed: {moved_quarantine}")
+                elif os.path.isdir(wpath(old_out + "_ads_quarantine")):
+                    log(f"ads quarantine kept at: {old_out}_ads_quarantine")
+        except Exception as exc:
+            adopt_error = str(exc)
+            log(f"adopt original name failed: {exc}")
+    elif adopt and stop_requested():
+        log("adopt original name skipped: processing was stopped")
+    elif adopt and stats["fail"]:
+        log("adopt original name skipped: some pages failed")
+
     emit_progress({"done": stats["done"], "total": len(todo), "finished": True,
                    "ok": stats["ok"], "copy": stats["copy"], "fail": stats["fail"],
                    "read_gb": round(stats["src"] / 1024 ** 3, 2),
                    "total_gb": round(total_bytes / 1024 ** 3, 2),
                    "out_gb": round(stats["out"] / 1024 ** 3, 2),
-                   "report": report, "ad_candidates": ad_total, "ad_acted": acted})
+                   "report": report, "ad_candidates": ad_total, "ad_acted": acted,
+                   "backup": backup, "adopt_error": adopt_error})
     print("DONE " + json.dumps({"out": out, "report": report,
                                 "ad_candidates": ad_total, "ad_acted": acted,
-                                "fail": stats["fail"]}, ensure_ascii=False), flush=True)
+                                "fail": stats["fail"], "backup": backup,
+                                "adopt_error": adopt_error},
+                               ensure_ascii=False), flush=True)
     return 0

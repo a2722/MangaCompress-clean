@@ -2,7 +2,7 @@
 
 漫画 / 本子文件夹批量压缩工具，带 GUI、拖拽、多进程并发、断点续传和**广告页检测**。
 
-当前版本：**0.2.2**（更新记录见 [CHANGELOG.md](CHANGELOG.md)）。
+当前版本：**0.2.3**（更新记录见 [CHANGELOG.md](CHANGELOG.md)）。
 
 > A Windows GUI/CLI batch manga image compressor: drag & drop folders, JPEG re-compression with grayscale detection, resume support, and ad-page detection (QR code + perceptual hashes).
 
@@ -62,8 +62,14 @@ py -3 run_gui.py
 ### 命令行
 
 ```bat
+:: 默认原名：Book 是压缩版，Book_original 是原版
 py -3 run_cli.py --src "D:\comics\example" --workers 12 --ad-mode report
-py -3 run_cli.py --src "D:\comics\example" --out "D:\comics\example_small" --max-edge 1600 --qc 78
+
+:: 自定义输出目录 + 仍然换回原名
+py -3 run_cli.py --src "D:\comics\example" --out "D:\comics\tmp_out" --adopt-original-name
+
+:: 自定义输出目录，不换名
+py -3 run_cli.py --src "D:\comics\example" --out "D:\comics\example_small" --no-adopt-original-name
 ```
 
 参数：
@@ -73,9 +79,18 @@ py -3 run_cli.py --src "D:\comics\example" --out "D:\comics\example_small" --max
 --ad-mode none|report|move|delete
 --samples --dhash-thr --phash-thr
 --no-qr --no-samples --state-dir --stop-file --report-dir
+--adopt-original-name / --no-adopt-original-name
 ```
 
-CLI 保持原有输出行为：不传 `--out` 时仍输出到 `<src>_compressed`，可用 `--out` 指定任意输出目录。GUI 的「完成后用原名」是 GUI 层后处理，不改变 CLI 默认。CSV 默认写到源文件夹（`<src>\_ads_report.csv`），可用 `--report-dir` 覆盖。
+CLI 默认行为：
+
+- **不传 `--out`**：处理完成后把结果换回原名，`Book` 是压缩版，原版保留为 `Book_original`
+- **`--out` 显式指向默认的 `<src>_compressed`**：同样按默认换名
+- **`--out` 指向其他自定义目录**：输出到该目录，不自动改名（保持显式输出语义）
+- 想强制换名/关闭换名：`--adopt-original-name` / `--no-adopt-original-name`
+- CSV 默认写到源文件夹（`<src>\_ads_report.csv`），可用 `--report-dir` 覆盖
+
+GUI 也使用同一套 engine 换名逻辑。
 
 ## GUI 使用
 
@@ -204,6 +219,7 @@ MangaCompress/
 │  ├─ utils.py             长路径/日志/进度
 │  ├─ hashing.py           dHash / pHash / 样图存储
 │  ├─ planner.py           扫描/命名/建目录
+│  ├─ naming.py            完成后换回原名 / 原版备份
 │  ├─ imageworker.py       单图分析 + 压缩（工作进程）
 │  ├─ state.py             断点续传状态
 │  ├─ ads.py               广告报告 / 隔离 / 删除

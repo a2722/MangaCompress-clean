@@ -13,6 +13,17 @@ def build_parser():
     ap = argparse.ArgumentParser(description="Manga folder compressor with ad detection")
     ap.add_argument("--src", required=True)
     ap.add_argument("--out", default="")
+    adopt = ap.add_mutually_exclusive_group()
+    adopt.add_argument(
+        "--adopt-original-name", dest="adopt_original_name",
+        action="store_true", default=None,
+        help="after success, rename output to the original folder name "
+             "and keep the original as <name>_original")
+    adopt.add_argument(
+        "--no-adopt-original-name", dest="adopt_original_name",
+        action="store_false",
+        help="keep the suffixed output folder")
+
     ap.add_argument("--workers", type=int, default=config.DEFAULT_WORKERS)
     ap.add_argument("--max-edge", type=int, default=config.DEFAULT_MAX_EDGE)
     ap.add_argument("--qc", type=int, default=config.DEFAULT_QC)

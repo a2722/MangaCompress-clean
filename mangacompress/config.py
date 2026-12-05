@@ -10,7 +10,7 @@ DEFAULT_SAMPLES = os.path.join(CFG_DIR, "ad_samples.json")
 SETTINGS_FILE = os.path.join(CFG_DIR, "settings.json")
 
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".jfif"}
-JUNK_NAMES = {"thumbs.db", "desktop.ini", ".ds_store"}
+JUNK_NAMES = {"thumbs.db", "desktop.ini", ".ds_store", "_ads_report.csv"}
 JUNK_EXT = {".db", ".ini"}
 
 DEFAULT_MAX_EDGE = 2000

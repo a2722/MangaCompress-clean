@@ -15,7 +15,7 @@ from PyQt5.QtWidgets import QApplication, QFileDialog, QMessageBox
 from .. import config
 from ..hashing import compute_hashes, load_samples, save_samples
 from ..jobrunner import JobRunner
-from ..utils import human_eta, human_gb, wpath
+from ..utils import human_eta, human_gb
 from . import theme, widgets
 from .window import MainWindow
 
@@ -59,77 +59,6 @@ def _classify_log(text):
             or "完成：" in raw or "自动开始" in raw):
         return "success"
     return "info"
-
-
-def _unique_sidecar(path, suffix):
-    """Return a non-existing sibling path: <path><suffix>, then _2, _3, ..."""
-    base = path.rstrip("\\/")
-    candidate = base + suffix
-    if not os.path.exists(wpath(candidate)):
-        return candidate
-    index = 2
-    while True:
-        candidate = "%s%s_%d" % (base, suffix, index)
-        if not os.path.exists(wpath(candidate)):
-            return candidate
-        index += 1
-
-
-def _rename_with_retry(src, dst, attempts=4):
-    """Rename a directory, retrying briefly for Explorer/AV transient locks."""
-    last = None
-    for attempt in range(attempts):
-        try:
-            os.rename(wpath(src), wpath(dst))
-            return
-        except OSError as exc:
-            last = exc
-            time.sleep(0.25 * (attempt + 1))
-    if last is not None:
-        raise last
-
-
-def _adopt_original_name(src, out):
-    """Swap a completed output folder into the original folder name.
-
-    Final layout: ``Book`` (compressed) + ``Book_original`` (untouched original).
-    The temporary ``Book_compressed`` folder only exists during processing, so a
-    stop/failure never leaves the original renamed or the source missing.
-    Returns ``(backup_path, moved_quarantine_or_None)``.
-    """
-    src = os.path.abspath(src)
-    out = os.path.abspath(out)
-    if os.path.normcase(src) == os.path.normcase(out):
-        return None, None
-    if not os.path.isdir(wpath(src)):
-        raise RuntimeError("原文件夹不存在")
-    if not os.path.isdir(wpath(out)):
-        raise RuntimeError("输出文件夹不存在")
-
-    backup = _unique_sidecar(src, config.ORIGINAL_SUFFIX)
-    quarantine_old = out.rstrip("\\/") + "_ads_quarantine"
-    quarantine_new = None
-
-    _rename_with_retry(src, backup)
-    try:
-        _rename_with_retry(out, src)
-    except Exception as exc:
-        # Put the original back so the user never loses the source name.
-        try:
-            _rename_with_retry(backup, src)
-        except Exception as rollback_exc:
-            raise RuntimeError(
-                "改用原名失败且回滚失败；原版在 %s，输出在 %s；%s / %s"
-                % (backup, out, exc, rollback_exc))
-        raise
-
-    if os.path.isdir(wpath(quarantine_old)):
-        try:
-            quarantine_new = _unique_sidecar(src, "_ads_quarantine")
-            _rename_with_retry(quarantine_old, quarantine_new)
-        except Exception:
-            quarantine_new = None
-    return backup, quarantine_new
 
 
 def _prepare_high_dpi():
@@ -562,6 +491,10 @@ class App:
             cmd.append("--no-samples")
         if not opts["qr_action"]:
             cmd.append("--no-qr-action")
+        if _bool(self._setting("use_original_name", True), True):
+            cmd.append("--adopt-original-name")
+        else:
+            cmd.append("--no-adopt-original-name")
 
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
@@ -569,60 +502,36 @@ class App:
         env["PYTHONPATH"] = APP_DIR + os.pathsep + env.get("PYTHONPATH", "")
         runner = JobRunner(env)
         self.runner = runner
+        done_payload = {}
+
+        def on_done(data):
+            done_payload.update(data)
+            self.msgq.put(("done", iid, data))
+
         try:
             rc = runner.start(
                 cmd, APP_DIR, stop_file,
                 lambda data: self.msgq.put(("progress", iid, data)),
                 lambda message: self.msgq.put(("log", message, None)),
-                lambda data: self.msgq.put(("done", iid, data)))
+                on_done)
         except Exception as exc:
             self.msgq.put(("log", "启动压缩进程失败：%s" % exc, "error"))
             rc = -1
         finally:
             self.runner = None
 
-        old_out = job["out"]
-        if (rc == 0 and not self.stopping
-                and _bool(self._setting("use_original_name", True), True)):
-            try:
-                backup, moved_quarantine = _adopt_original_name(
-                    job["src"], old_out)
-                if backup:
-                    with self.lock:
-                        job["backup"] = backup
-                        job["out"] = job["src"]
-                        job["swap_done"] = True
-                        if opts["mode"] != "none":
-                            # The CSV lives with the original source, which has
-                            # just been renamed to <name>_original.
-                            job["report"] = os.path.join(
-                                backup, "_ads_report.csv")
-                    self.msgq.put((
-                        "log",
-                        "已改用原名：%s（原版备份：%s）"
-                        % (job["src"], backup), "success"))
-                quarantine_old = old_out.rstrip("\\/") + "_ads_quarantine"
-                if os.path.isdir(wpath(quarantine_old)):
-                    if moved_quarantine:
-                        self.msgq.put((
-                            "log",
-                            "广告隔离目录已改名：%s" % moved_quarantine,
-                            "info"))
-                    else:
-                        self.msgq.put((
-                            "log",
-                            "提示：广告隔离目录未能改名，仍在 %s"
-                            % quarantine_old, "warning"))
-            except Exception as exc:
-                with self.lock:
-                    job["swap_error"] = str(exc)
-                self.msgq.put((
-                    "log",
-                    "压缩完成，但改用原名失败：%s（原目录未动，输出仍在 %s）"
-                    % (exc, old_out), "error"))
-
         with self.lock:
-            status = "已停止" if self.stopping else ("完成" if rc == 0 else "失败")
+            # If the engine already adopted the original name, the job is done
+            # even if the user clicked Stop in the last instant; marking it
+            # "stopped" would make Continue fail (src and out are the same).
+            if rc == 0 and done_payload.get("backup"):
+                status = "完成"
+            elif self.stopping:
+                status = "已停止"
+            elif rc == 0:
+                status = "完成"
+            else:
+                status = "失败"
             job["status"] = status
             if job.get("start_ts"):
                 job["elapsed_text"] = _fmt_elapsed(time.time() - job["start_ts"])
@@ -875,11 +784,10 @@ class App:
             job = self.jobs.get(str(iid))
         if job is None:
             return
-        # The worker may have already swapped the folder to its original name;
-        # in that case do not overwrite the final path with the temp one.
-        if not job.get("swap_done"):
-            job["out"] = data.get("out") or job.get("out")
-            job["report"] = data.get("report", "")
+        job["out"] = data.get("out") or job.get("out")
+        job["report"] = data.get("report", "")
+        job["backup"] = data.get("backup", "")
+        job["adopt_error"] = data.get("adopt_error", "")
         job["ad_candidates"] = data.get("ad_candidates", 0)
         job["ad_acted"] = data.get("ad_acted", 0)
         job["fail"] = data.get("fail", job.get("fail", 0))
@@ -959,9 +867,9 @@ class App:
             saved = max(0.0, float(job.get("in_gb") or 0)
                         - float(job.get("out_gb") or 0))
             self.last_out = job.get("out") or self.last_out
-            if job.get("swap_error"):
-                self.log("压缩完成，但改名失败：%s；原目录未动，输出仍在 %s"
-                         % (job["swap_error"], job.get("out", "")), "warning")
+            if job.get("adopt_error"):
+                self.log("压缩完成，但改用原名失败：%s；原目录未动，输出仍在 %s"
+                         % (job["adopt_error"], job.get("out", "")), "warning")
                 self.toast("完成，但改名失败；输出在 %s"
                            % os.path.basename(job.get("out", "")))
             elif job.get("backup"):
