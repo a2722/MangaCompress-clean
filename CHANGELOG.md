@@ -2,6 +2,17 @@
 
 本项目从 0.1.0 开始记录。每次改动都会写在这里；较大更新同时更新 README.md。
 
+## 0.2.1 — 2026-12-06
+
+### Changed
+- **完成后默认改用原名**：处理时仍写入 `Book_compressed`，成功后改成 `Book`（压缩版）；原版保留为 `Book_original`。可在设置页关闭，恢复旧的 `Book_compressed` 行为。
+- 停止/失败时不改名：原目录保持原名，输出仍在 `_compressed`，继续任务后可正常续传。
+- `_ads_report.csv` 随输出目录一起改名，最终位于 `Book\_ads_report.csv`；广告隔离目录也会同步改名为 `Book_ads_quarantine`。
+- 完成日志和广告报告日志在改名后使用最终路径。
+
+### Added
+- 设置项「完成后用原名（原版保留 _original）」，默认开启。
+
 ## 0.2.0 — 2026-12-03
 
 ### Changed

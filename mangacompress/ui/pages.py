@@ -493,7 +493,13 @@ class SettingsPage(QWidget):
         self.cb_notify = QCheckBox("完成后任务栏提醒")
         self.cb_notify.setToolTip("全部任务结束时闪烁任务栏图标")
         self.cb_log_scroll = QCheckBox("日志自动滚动")
-        for box in (self.cb_auto_open, self.cb_notify, self.cb_log_scroll):
+        self.cb_original_name = QCheckBox("完成后用原名（原版保留 _original）")
+        self.cb_original_name.setToolTip(
+            "勾选：Book 变成压缩版，原版保留为 Book_original；\n"
+            "取消：保持旧行为，输出到 Book_compressed，原版不动。\n"
+            "处理中途停止/失败时原目录不会被改名。")
+        for box in (self.cb_auto_open, self.cb_notify, self.cb_log_scroll,
+                    self.cb_original_name):
             layout.addWidget(box)
             box.toggled.connect(self._emit_changed)
         note = QLabel("设置会自动保存。")
@@ -543,6 +549,8 @@ class SettingsPage(QWidget):
             self.cb_auto_open.setChecked(_bool(settings.get("auto_open"), False))
             self.cb_notify.setChecked(_bool(settings.get("notify"), True))
             self.cb_log_scroll.setChecked(_bool(settings.get("log_autoscroll"), True))
+            self.cb_original_name.setChecked(
+                _bool(settings.get("use_original_name"), True))
             self._sync_preset()
         finally:
             self._loading = False
@@ -563,6 +571,7 @@ class SettingsPage(QWidget):
             "auto_open": self.cb_auto_open.isChecked(),
             "notify": self.cb_notify.isChecked(),
             "log_autoscroll": self.cb_log_scroll.isChecked(),
+            "use_original_name": self.cb_original_name.isChecked(),
         }
 
     def set_theme_value(self, pref):

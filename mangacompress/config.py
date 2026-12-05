@@ -20,4 +20,5 @@ DEFAULT_WORKERS = min(12, os.cpu_count() or 4)
 DEFAULT_DHASH_THR = 6    # 64-bit dHash hamming distance
 DEFAULT_PHASH_THR = 10   # 64-bit pHash hamming distance
 MAX_NAME_BYTES = 240
-SUFFIX = "_compressed"
+SUFFIX = "_compressed"          # temporary/output suffix during processing
+ORIGINAL_SUFFIX = "_original"   # backup name for the untouched original
