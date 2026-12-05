@@ -593,10 +593,10 @@ class App:
                         job["out"] = job["src"]
                         job["swap_done"] = True
                         if opts["mode"] != "none":
-                            # Derive from the known report name instead of racing
-                            # the queued DONE message from the subprocess.
+                            # The CSV lives with the original source, which has
+                            # just been renamed to <name>_original.
                             job["report"] = os.path.join(
-                                job["src"], "_ads_report.csv")
+                                backup, "_ads_report.csv")
                     self.msgq.put((
                         "log",
                         "已改用原名：%s（原版备份：%s）"

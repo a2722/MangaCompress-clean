@@ -2,7 +2,7 @@
 
 漫画 / 本子文件夹批量压缩工具，带 GUI、拖拽、多进程并发、断点续传和**广告页检测**。
 
-当前版本：**0.2.1**（更新记录见 [CHANGELOG.md](CHANGELOG.md)）。
+当前版本：**0.2.2**（更新记录见 [CHANGELOG.md](CHANGELOG.md)）。
 
 > A Windows GUI/CLI batch manga image compressor: drag & drop folders, JPEG re-compression with grayscale detection, resume support, and ad-page detection (QR code + perceptual hashes).
 
@@ -21,7 +21,7 @@
   - 用户提供的广告样图 → **dHash + pHash 感知哈希**匹配
   - 多章节重复页、近乎全白的空白页
 - 广告处理方式：只报告 / 移到隔离文件夹 / 直接删除
-- 输出 `_ads_report.csv` 清单
+- 输出 `_ads_report.csv` 清单（默认放在源文件夹）
 
 ## 环境要求
 
@@ -72,10 +72,10 @@ py -3 run_cli.py --src "D:\comics\example" --out "D:\comics\example_small" --max
 --src --out --workers --max-edge --qc --qg
 --ad-mode none|report|move|delete
 --samples --dhash-thr --phash-thr
---no-qr --no-samples --state-dir --stop-file
+--no-qr --no-samples --state-dir --stop-file --report-dir
 ```
 
-CLI 保持原有输出行为：不传 `--out` 时仍输出到 `<src>_compressed`，可用 `--out` 指定任意输出目录。GUI 的「完成后用原名」是 GUI 层后处理，不改变 CLI 默认。
+CLI 保持原有输出行为：不传 `--out` 时仍输出到 `<src>_compressed`，可用 `--out` 指定任意输出目录。GUI 的「完成后用原名」是 GUI 层后处理，不改变 CLI 默认。CSV 默认写到源文件夹（`<src>\_ads_report.csv`），可用 `--report-dir` 覆盖。
 
 ## GUI 使用
 
@@ -86,7 +86,7 @@ CLI 保持原有输出行为：不传 `--out` 时仍输出到 `<src>_compressed`
 3. 压缩参数、广告处理方式、主题等在 **设置** 页调整，改动自动保存
 4. 需要暂停点「停止」；之后点「继续」或重新拖入文件夹即可断点续传
 5. 双击任务行打开输出目录；右键可重试 / 移除 / 复制路径 / 资源管理器定位
-6. 完成后默认：`Book` 是压缩版，`Book_original` 是原版备份；输出目录里的 `_ads_report.csv` 是广告页审阅清单
+6. 完成后默认：`Book` 是压缩版，`Book_original` 是原版备份；`_ads_report.csv` 默认放在原版备份（源文件夹）里，压缩后的 `Book` 不再带 CSV
 7. 设置页「使用习惯 → 完成后用原名」可关闭该行为；关闭后仍输出到 `Book_compressed`
 8. 需要重新压缩时，请拖入 `Book_original` 原版备份；不要重复拖入已经压缩好的 `Book`
 
@@ -103,17 +103,17 @@ CLI 保持原有输出行为：不传 `--out` 时仍输出到 `<src>_compressed`
 输出示例：
 
 ```
-D:\comics\example            (压缩结果，默认使用原名)
-D:\comics\example_original   (原版备份)
-D:\comics\example\_ads_report.csv
+D:\comics\example                    (压缩结果，默认使用原名)
+D:\comics\example_original           (原版备份)
+D:\comics\example_original\_ads_report.csv  (广告报告)
 ```
 
 关闭「完成后用原名」后：
 
 ```
-D:\comics\example            (原目录，未改动)
-D:\comics\example_compressed (压缩结果)
-D:\comics\example_compressed\_ads_report.csv
+D:\comics\example                    (原目录，未改动)
+D:\comics\example\_ads_report.csv    (广告报告)
+D:\comics\example_compressed         (压缩结果，无 CSV)
 ```
 
 ## 压缩参数
@@ -166,7 +166,7 @@ OpenCV `QRCodeDetector` 检测二维码**图案**，不依赖二维码文字内�
 
 ### 报告文件 `_ads_report.csv`
 
-- **位置**：输出目录根部。默认「完成后用原名」时是 `Book\_ads_report.csv`；关闭后是 `Book_compressed\_ads_report.csv`。CLI 默认在 `<src>_compressed\_ads_report.csv`。
+- **位置**：源文件夹根部（不是输出文件夹）。默认「完成后用原名」时是 `Book_original\_ads_report.csv`；关闭后是 `Book\_ads_report.csv`。CLI 默认在 `<src>\_ads_report.csv`，可用 `--report-dir` 覆盖。
 - **内容**：只列**疑似广告 / 重复页 / 空白页**，不是所有页面；没有命中时只有表头。
 - **作用**：人工审阅清单/审计记录；默认「只报告」不会移动或删除任何页面。
 - **`reasons`**：`QR`、`hash(d=..,p=..)`、`recurring`、`blank` 的组合。

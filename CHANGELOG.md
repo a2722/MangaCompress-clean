@@ -2,6 +2,16 @@
 
 本项目从 0.1.0 开始记录。每次改动都会写在这里；较大更新同时更新 README.md。
 
+## 0.2.2 — 2026-12-06
+
+### Changed
+- **`_ads_report.csv` 默认改到源文件夹**，不再放在输出文件夹：
+  - 默认「完成后用原名」：`Book_original\_ads_report.csv`（`Book` 压缩目录不再带 CSV）
+  - 关闭原名：`Book\_ads_report.csv`（`Book_compressed` 不再带 CSV）
+  - CLI：`<src>\_ads_report.csv`，输出目录不再带 CSV
+- 新增 `--report-dir`，可手动指定 CSV 目录；默认仍是源文件夹。
+- GUI 完成换名后，报告路径同步指向 `Book_original\_ads_report.csv`。
+
 ## 0.2.1 — 2026-12-06
 
 ### Changed

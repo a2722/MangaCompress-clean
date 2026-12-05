@@ -62,13 +62,16 @@ def _write_csv(path, rows):
                         r["out_rel"], r["rel"], r["out_size"]])
 
 
-def build_report(state, out_root, state_dir, skip_path, args, skip_rels=None):
-    """Write <out>/_ads_report.csv, optionally move/delete pages.
+def build_report(state, out_root, state_dir, skip_path, args, skip_rels=None,
+                 report_dir=None):
+    """Write the ad report, optionally move/delete pages.
 
+    ``report_dir`` defaults to ``out_root`` for backward compatibility; the
+    engine passes the source folder so the CSV stays with the original.
     Returns (report_path, candidate_count, acted_count).
     """
     rows = _collect(state, skip_rels)
-    report = os.path.join(out_root, "_ads_report.csv")
+    report = os.path.join(report_dir or out_root, "_ads_report.csv")
     _write_csv(report, rows)
 
     acted = 0

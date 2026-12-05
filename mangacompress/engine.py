@@ -133,7 +133,11 @@ def run(args):
     report = ""
     ad_total = acted = 0
     if args.ad_mode != "none":
-        report, ad_total, acted = build_report(state, out, state_dir, skip_path, args, ads_skip)
+        # Default: keep the CSV with the source folder, not the output folder.
+        report_dir = getattr(args, "report_dir", "") or src
+        report, ad_total, acted = build_report(
+            state, out, state_dir, skip_path, args, ads_skip,
+            report_dir=report_dir)
 
     emit_progress({"done": stats["done"], "total": len(todo), "finished": True,
                    "ok": stats["ok"], "copy": stats["copy"], "fail": stats["fail"],

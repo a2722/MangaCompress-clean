@@ -22,6 +22,8 @@ def build_parser():
     ap.add_argument("--no-qr-action", dest="qr_action", action="store_false")
     ap.add_argument("--no-qr", action="store_true")
     ap.add_argument("--samples", default="")
+    ap.add_argument("--report-dir", default="",
+                    help="CSV report directory (default: source folder)")
     ap.add_argument("--use-samples", action="store_true", default=True)
     ap.add_argument("--no-samples", dest="use_samples", action="store_false")
     ap.add_argument("--dhash-thr", type=int, default=config.DEFAULT_DHASH_THR)
