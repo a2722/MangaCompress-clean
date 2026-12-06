@@ -12,6 +12,7 @@
 - CLI 默认：不传 `--out`，或 `--out` 正好等于默认的 `<src>_compressed` → 成功后 `Book`（压缩版）+ `Book_original`（原版）；其他自定义 `--out` → 输出到指定目录且不自动改名。
 - 新增 `--adopt-original-name` / `--no-adopt-original-name`，可强制开启/关闭换名。
 - 换名与广告隔离目录改名的共用逻辑移到 `mangacompress/naming.py`。
+- README 的克隆地址暂时指向临时仓库 `MangaCompress-clean`；旧名释放后改回。
 
 ## 0.2.2 — 2026-12-06
 

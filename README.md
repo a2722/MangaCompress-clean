@@ -4,6 +4,8 @@
 
 当前版本：**0.2.3**（更新记录见 [CHANGELOG.md](CHANGELOG.md)）。
 
+> 临时仓库地址：`https://github.com/a2722/MangaCompress-clean`（旧 `MangaCompress` 处于 GitHub 删除保留期，名字释放后改回）。
+
 > A Windows GUI/CLI batch manga image compressor: drag & drop folders, JPEG re-compression with grayscale detection, resume support, and ad-page detection (QR code + perceptual hashes).
 
 ## 功能
@@ -32,7 +34,7 @@
 ## 安装
 
 ```bat
-git clone https://github.com/a2722/MangaCompress.git
+git clone https://github.com/a2722/MangaCompress-clean.git
 cd MangaCompress
 py -3 -m pip install -r requirements.txt
 ```
